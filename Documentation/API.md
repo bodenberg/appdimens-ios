@@ -15,7 +15,8 @@ Every accessor exists in two forms on any number (`Int`, `Double`, `Float`, `CGF
 public struct DimensConfiguration: Hashable, Sendable {
     init(screenWidth: Double, screenHeight: Double, displayScale: Double = 1, fontScale: Double = 1,
          uiMode: UiModeType = .undefined, maximumWindowWidth: Double? = nil,
-         maximumWindowHeight: Double? = nil, isInMultiWindowMode: Bool? = nil)
+         maximumWindowHeight: Double? = nil, isInMultiWindowMode: Bool? = nil,
+         smallestScreenWidth: Double? = nil)   // shorter side of the device; default: of the window
     let metrics: DimenMetrics            // every factor, precomputed
     var smallestScreenWidth, aspectRatio, densityDpi: Double
     var orientation: Orientation         // .portrait / .landscape
@@ -101,7 +102,7 @@ func sdpScreen(_ screenValue: Double, _ uiModeType: UiModeType, _ qualifierType:
 
 * Percent: `spaceW`, `spaceH`, `spaceSw` (+`i`, `Px`, `Pxi`, `Sp…`), `space(_ reference:)`, `spacePx`, explicit `spaceW(c)`.
 * Units: `DimenPhysicalUnits.toDpFromMm/Cm/Inch`, `toPxFrom…`, `toSpFrom…`, `radiusFromDiameter`, `radiusFromCircumference`, `unitSizeInDp`, `devicePointsPerInch`, ambient `5.mm`, `1.cm`, `1.inch`, `mmPx`…, conversions `mmToCm()`….
-* Resize: `ResizeBound` (`.fixedDp`, `.fixedSp`, `.percent`), `resizeFixedDp/Sp`, `resizePercentSw/W/H`, `DimensResize.steps`, `largestFitting`, `autoResizeText`, `autoResizeTextPercent`, `autoResizeSquareSize`, `autoResizeSize`.
+* Resize: `ResizeBound` (`.fixedDp`, `.fixedSp`, `.percent`), `resizeFixedDp/Sp`, `resizePercentSw/W/H`, `DimensResize.steps`, `largestFitting`, `autoResizeText`, `autoResizeSquareSize`, `autoResizeSize`, and with a range in percent of the box `autoResizeTextPercent(boxWidth:boxHeight:…)`, `autoResizeSizePercent(boxWidth:boxHeight:…)`.
 * Metal: see [Metal](METAL.md).
 
 ## AppDimensCustom

@@ -458,7 +458,8 @@ public struct ResolvedScaling: Sendable {
     public func explain(_ strategyId: String) -> String {
         func f(_ v: Double) -> String {
             let r = (v * 10_000).rounded() / 10_000
-            return r == r.rounded() ? String(Int(r)) : String(r)
+            // Int(r) traps outside Int's range, so large and non-finite numbers print as they are.
+            return r == r.rounded() && abs(r) < 1e15 ? String(Int(r)) : String(r)
         }
         let c = config
         var out = "[\(strategyId)] \(screen.device.rawValue) \(c.axis.rawValue)=\(f(axisDp))dp / ref \(f(referenceDp)) = \(f(axisDp / referenceDp))"

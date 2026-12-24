@@ -6,7 +6,7 @@ Xcode: **File › Add Package Dependencies…** → `https://github.com/bodenber
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/bodenberg/appdimens-ios", from: "3.2.0")
+.package(url: "https://github.com/bodenberg/appdimens-ios", branch: "main")
 
 .target(name: "App", dependencies: [
     .product(name: "AppDimensCustom", package: "appdimens-ios"),

@@ -84,13 +84,13 @@ public enum DimensConstants {
     public init(_ configuration: DimensConfiguration) { self = configuration.metrics }
 
     @usableFromInline
-    init(width: Double, height: Double, displayScale: Double, fontScale: Double, uiMode: UiModeType) {
+    init(width: Double, height: Double, smallestWidth sw: Double, displayScale: Double, fontScale: Double, uiMode: UiModeType) {
         screenWidthDp = width
         screenHeightDp = height
         let sm = min(width, height), lg = max(width, height)
         minDimensionDp = sm
         maxDimensionDp = lg
-        smallestScreenWidthDp = sm
+        smallestScreenWidthDp = sw
         density = displayScale
         densityDpi = displayScale * 160
         self.fontScale = fontScale
@@ -98,7 +98,7 @@ public enum DimensConstants {
         self.uiMode = uiMode
 
         let inv = DimensConstants.invBaseRatio
-        scale = sm * inv
+        scale = sw * inv
         screenWidthFactor = width * inv
         screenHeightFactor = height * inv
 
@@ -107,18 +107,18 @@ public enum DimensConstants {
         normalizedAspectRatio = (nAR.isFinite && nAR > 0) ? nAR : 1
         logNormalizedAspectRatio = Foundation.log(normalizedAspectRatio)
         defaultAspectRatioMultiplier = 1 + DimensConstants.sensitivityDefault * logNormalizedAspectRatio
-        defaultScaledAspectRatioMultiplier = 1 + (sm - DimensConstants.baseWidthDp) *
+        defaultScaledAspectRatioMultiplier = 1 + (sw - DimensConstants.baseWidthDp) *
             (DimensConstants.adjustmentScale + DimensConstants.sensitivityDefault * logNormalizedAspectRatio)
 
-        powerScale = DimenMetrics.power(sm)
-        interpolatedScale = 1 + (sm * inv - 1) * DimensConstants.interpolationFactor
+        powerScale = DimenMetrics.power(sw)
+        interpolatedScale = 1 + (sw * inv - 1) * DimensConstants.interpolationFactor
         diagonalScale = (sm * sm + lg * lg).squareRoot() / DimensConstants.baseDiagonalDp
         perimeterScale = (sm + lg) / DimensConstants.basePerimeterDp
-        logarithmicScale = DimenMetrics.logarithmic(sm)
+        logarithmicScale = DimenMetrics.logarithmic(sw)
         fitScale = min(sm / DimensConstants.baseWidthDp, lg / DimensConstants.baseHeightDp)
         fillScale = max(sm / DimensConstants.baseWidthDp, lg / DimensConstants.baseHeightDp)
-        autoScale = DimenMetrics.auto(sm)
-        fluidScale = DimenMetrics.fluid(sm)
+        autoScale = DimenMetrics.auto(sw)
+        fluidScale = DimenMetrics.fluid(sw)
     }
 
     // ── Per-axis factor functions (used when the axis is not the smallest width) ──

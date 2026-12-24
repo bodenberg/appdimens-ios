@@ -76,6 +76,8 @@ Invalid expression at 0: 'clamp' takes 3 argument(s), got 2 in "clamp(x, 1)"
 
 In JSON the message also carries the path, for example `brand.rules[0].set.curve.expression: Invalid expression at …`. A factor that comes out NaN or infinite (for example, a division by zero) does **not** throw on Apple platforms: it falls back to factor 1 when the window resolves.
 
+A formula may have at most 64 levels of nesting and 300 operators. The limit protects the app from a hostile formula that arrives from the network.
+
 ## Fast path
 
 A formula shaped `base`, `base * E` or `E * base`, where `E` does not read `base`, `scaled` or `factor`, depends only on the screen. AppDimens evaluates `E` once per window, so each value costs one multiply, and the result is bit for bit the same as evaluating the formula per value. Any other shape works too; it is evaluated on every call (the text is parsed only once).

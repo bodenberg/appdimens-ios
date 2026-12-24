@@ -41,13 +41,16 @@ public struct DimensConfiguration: Hashable, Sendable {
     /// Explicit multi-window flag (iPad Split View / Slide Over / Stage Manager,
     /// macOS resizable window). `nil` falls back to the window-vs-screen heuristic.
     public let multiWindowOverride: Bool?
+    /// Shorter side of the **device**, when it is not the shorter side of the window (Android
+    /// `smallestScreenWidthDp` in split screen). `nil` uses the window, the Apple default.
+    public let smallestScreenWidthOverride: Double?
     /// Every derived factor, computed once at construction.
     public let metrics: DimenMetrics
 
     public init(screenWidth: Double, screenHeight: Double, displayScale: Double = 1,
                 fontScale: Double = 1, uiMode: UiModeType = .undefined,
                 maximumWindowWidth: Double? = nil, maximumWindowHeight: Double? = nil,
-                isInMultiWindowMode: Bool? = nil) {
+                isInMultiWindowMode: Bool? = nil, smallestScreenWidth: Double? = nil) {
         let w = Self.sanitize(screenWidth, DimensConstants.baseWidthDp)
         let h = Self.sanitize(screenHeight, DimensConstants.baseHeightDp)
         self.screenWidth = w
@@ -58,8 +61,10 @@ public struct DimensConfiguration: Hashable, Sendable {
         self.maximumWindowWidth = max(w, Self.sanitize(maximumWindowWidth ?? w, w))
         self.maximumWindowHeight = max(h, Self.sanitize(maximumWindowHeight ?? h, h))
         self.multiWindowOverride = isInMultiWindowMode
-        self.metrics = DimenMetrics(width: w, height: h, displayScale: self.displayScale,
-                                    fontScale: self.fontScale, uiMode: uiMode)
+        let smallest = smallestScreenWidth.map { Self.sanitize($0, min(w, h)) }
+        self.smallestScreenWidthOverride = smallest
+        self.metrics = DimenMetrics(width: w, height: h, smallestWidth: smallest ?? min(w, h),
+                                    displayScale: self.displayScale, fontScale: self.fontScale, uiMode: uiMode)
     }
 
     @inline(__always) @usableFromInline
@@ -125,14 +130,15 @@ public struct DimensConfiguration: Hashable, Sendable {
             lhs.displayScale == rhs.displayScale && lhs.fontScale == rhs.fontScale &&
             lhs.uiMode == rhs.uiMode && lhs.maximumWindowWidth == rhs.maximumWindowWidth &&
             lhs.maximumWindowHeight == rhs.maximumWindowHeight &&
-            lhs.multiWindowOverride == rhs.multiWindowOverride
+            lhs.multiWindowOverride == rhs.multiWindowOverride &&
+            lhs.smallestScreenWidthOverride == rhs.smallestScreenWidthOverride
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(screenWidth); hasher.combine(screenHeight)
         hasher.combine(displayScale); hasher.combine(fontScale); hasher.combine(uiMode)
         hasher.combine(maximumWindowWidth); hasher.combine(maximumWindowHeight)
-        hasher.combine(multiWindowOverride)
+        hasher.combine(multiWindowOverride); hasher.combine(smallestScreenWidthOverride)
     }
 }
 
