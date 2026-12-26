@@ -5,7 +5,7 @@ Runs the cases shared by every AppDimens library against this one. The cases, th
 
 ```bash
 git clone https://github.com/bodenberg/appdimens hub
-git -C hub fetch origin 7659960462d9c738cef18a2fa6aecde425656ccc && git -C hub checkout FETCH_HEAD   # the commit CI uses
+git -C hub fetch origin 2ca3b56ac5c9e7698c823bb6b721b63e77cf6dd0 && git -C hub checkout FETCH_HEAD   # the commit CI uses
 swift build -c release --package-path Conformance
 python3 hub/conformance/run.py -- Conformance/.build/release/AppDimensConformance
 ```

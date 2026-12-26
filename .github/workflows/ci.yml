@@ -120,7 +120,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: bodenberg/appdimens
-          ref: 7659960462d9c738cef18a2fa6aecde425656ccc
+          ref: 2ca3b56ac5c9e7698c823bb6b721b63e77cf6dd0
           path: hub
       - name: Install Python
         if: matrix.container
