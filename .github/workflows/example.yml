@@ -65,6 +65,24 @@ jobs:
           if [ -d example.xcresult ]; then
             xcrun xcresulttool export attachments --path example.xcresult --output-path screenshots
           fi
+      - name: Print small copies of the screenshots
+        if: always()
+        shell: bash
+        run: |
+          cd screenshots
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          for test in json.load(open("manifest.json")):
+              for shot in test["attachments"]:
+                  source = shot["exportedFileName"]
+                  if not source.endswith(".png"):
+                      continue
+                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "55", "-Z", "900", source, "--out", "/tmp/small.jpg"], check=True, stdout=subprocess.DEVNULL)
+                  data = base64.b64encode(open("/tmp/small.jpg", "rb").read()).decode()
+                  name = (shot.get("deviceName", "") + "_" + shot["suggestedHumanReadableName"]).replace(" ", "-")
+                  for start in range(0, len(data), 8000):
+                      print("SHOT", name, data[start:start + 8000])
+          PY
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v5
