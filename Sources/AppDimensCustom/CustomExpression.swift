@@ -131,6 +131,7 @@ indirect enum ExpressionNode: Sendable {
         }
     }
 
+    // The operators and the functions live outside `eval` to keep the frame of the recursive call small.
     func eval(_ v: (String) -> Double) -> Double {
         switch self {
         case let .number(n): return n
@@ -138,47 +139,51 @@ indirect enum ExpressionNode: Sendable {
         case let .negate(a): return -a.eval(v)
         case let .not(a): return a.eval(v) != 0 ? 0 : 1
         case let .ternary(c, a, b): return c.eval(v) != 0 ? a.eval(v) : b.eval(v)
-        case let .binary(op, a, b):
-            if op == "&&" { return a.eval(v) != 0 && b.eval(v) != 0 ? 1 : 0 }
-            if op == "||" { return a.eval(v) != 0 || b.eval(v) != 0 ? 1 : 0 }
-            let x = a.eval(v), y = b.eval(v)
-            switch op {
-            case "+": return x + y
-            case "-": return x - y
-            case "*": return x * y
-            case "/": return x / y
-            case "%": return x.truncatingRemainder(dividingBy: y)
-            case "^": return pow(x, y)
-            case "==": return x == y ? 1 : 0
-            case "!=": return x != y ? 1 : 0
-            case "<": return x < y ? 1 : 0
-            case "<=": return x <= y ? 1 : 0
-            case ">": return x > y ? 1 : 0
-            default: return x >= y ? 1 : 0
-            }
-        case let .call(name, args):
-            let x = args.map { $0.eval(v) }
-            switch name {
-            case "min": return x.dropFirst().reduce(x[0]) { Swift.min($0, $1) }
-            case "max": return x.dropFirst().reduce(x[0]) { Swift.max($0, $1) }
-            case "clamp": return Swift.max(x[1], Swift.min(x[2], x[0]))
-            case "pow": return pow(x[0], x[1])
-            case "sqrt": return x[0].squareRoot()
-            case "ln", "log": return log(x[0])
-            case "log10": return log10(x[0])
-            case "log2": return log2(x[0])
-            case "exp": return exp(x[0])
-            case "abs": return abs(x[0])
-            case "sign": return x[0].isNaN ? .nan : (x[0] > 0 ? 1 : (x[0] < 0 ? -1 : 0))
-            case "floor": return x[0].rounded(.down)
-            case "ceil": return x[0].rounded(.up)
-            case "round": return (x[0] + 0.5).rounded(.down)
-            case "lerp": return x[0] + (x[1] - x[0]) * x[2]
-            case "step": return x[1] < x[0] ? 0 : 1
-            default:
-                let t = Swift.max(0, Swift.min(1, (x[2] - x[0]) / (x[1] - x[0])))
-                return t * t * (3 - 2 * t)
-            }
+        case let .binary("&&", a, b): return a.eval(v) != 0 && b.eval(v) != 0 ? 1 : 0
+        case let .binary("||", a, b): return a.eval(v) != 0 || b.eval(v) != 0 ? 1 : 0
+        case let .binary(op, a, b): return Self.apply(op, a.eval(v), b.eval(v))
+        case let .call(name, args): return Self.call(name, args.map { $0.eval(v) })
+        }
+    }
+
+    private static func apply(_ op: String, _ x: Double, _ y: Double) -> Double {
+        switch op {
+        case "+": return x + y
+        case "-": return x - y
+        case "*": return x * y
+        case "/": return x / y
+        case "%": return x.truncatingRemainder(dividingBy: y)
+        case "^": return pow(x, y)
+        case "==": return x == y ? 1 : 0
+        case "!=": return x != y ? 1 : 0
+        case "<": return x < y ? 1 : 0
+        case "<=": return x <= y ? 1 : 0
+        case ">": return x > y ? 1 : 0
+        default: return x >= y ? 1 : 0
+        }
+    }
+
+    private static func call(_ name: String, _ x: [Double]) -> Double {
+        switch name {
+        case "min": return x.dropFirst().reduce(x[0]) { Swift.min($0, $1) }
+        case "max": return x.dropFirst().reduce(x[0]) { Swift.max($0, $1) }
+        case "clamp": return Swift.max(x[1], Swift.min(x[2], x[0]))
+        case "pow": return pow(x[0], x[1])
+        case "sqrt": return x[0].squareRoot()
+        case "ln", "log": return log(x[0])
+        case "log10": return log10(x[0])
+        case "log2": return log2(x[0])
+        case "exp": return exp(x[0])
+        case "abs": return abs(x[0])
+        case "sign": return x[0].isNaN ? .nan : (x[0] > 0 ? 1 : (x[0] < 0 ? -1 : 0))
+        case "floor": return x[0].rounded(.down)
+        case "ceil": return x[0].rounded(.up)
+        case "round": return (x[0] + 0.5).rounded(.down)
+        case "lerp": return x[0] + (x[1] - x[0]) * x[2]
+        case "step": return x[1] < x[0] ? 0 : 1
+        default:
+            let t = Swift.max(0, Swift.min(1, (x[2] - x[0]) / (x[1] - x[0])))
+            return t * t * (3 - 2 * t)
         }
     }
 }
@@ -196,6 +201,10 @@ struct ExpressionParser {
     private let chars: [Character]
     private let allowed: Set<String>
     private var i = 0
+    /// The parser and the evaluator are recursive: without limits, a hostile formula from the network
+    /// overflows the 512 KB stack of a background thread. No useful formula comes close to them.
+    private static let maxNesting = 64, maxOperators = 300
+    private var nesting = 0, operators = 0
 
     init(source: String, allowed: Set<String>) {
         self.source = source
@@ -211,30 +220,44 @@ struct ExpressionParser {
         return n
     }
 
+    /// Runs `body` one nesting level deeper.
+    private mutating func nested(_ body: (inout Self) throws -> ExpressionNode) throws -> ExpressionNode {
+        nesting += 1
+        defer { nesting -= 1 }
+        if nesting > Self.maxNesting { throw fail("formula nested too deeply") }
+        return try body(&self)
+    }
+
+    private mutating func binary(_ op: String, _ a: ExpressionNode, _ b: ExpressionNode) throws -> ExpressionNode {
+        operators += 1
+        if operators > Self.maxOperators { throw fail("formula has more than \(Self.maxOperators) operators") }
+        return .binary(op, a, b)
+    }
+
     private mutating func ternary() throws -> ExpressionNode {
         let c = try or()
         if !eat("?") { return c }
-        let a = try ternary()
+        let a = try nested { try $0.ternary() }
         if !eat(":") { throw fail("expected ':'") }
-        return .ternary(c, a, try ternary())
+        return .ternary(c, a, try nested { try $0.ternary() })
     }
 
     private mutating func or() throws -> ExpressionNode {
         var n = try and()
-        while eat("||") { n = .binary("||", n, try and()) }
+        while eat("||") { n = try binary("||", n, try and()) }
         return n
     }
 
     private mutating func and() throws -> ExpressionNode {
         var n = try cmp()
-        while eat("&&") { n = .binary("&&", n, try cmp()) }
+        while eat("&&") { n = try binary("&&", n, try cmp()) }
         return n
     }
 
     private mutating func cmp() throws -> ExpressionNode {
         let n = try add()
         for op in Self.comparisons {
-            if eat(op) { return .binary(op, n, try add()) }
+            if eat(op) { return try binary(op, n, try add()) }
         }
         return n
     }
@@ -242,8 +265,8 @@ struct ExpressionParser {
     private mutating func add() throws -> ExpressionNode {
         var n = try mul()
         while true {
-            if eat("+") { n = .binary("+", n, try mul()) }
-            else if eat("-") { n = .binary("-", n, try mul()) }
+            if eat("+") { n = try binary("+", n, try mul()) }
+            else if eat("-") { n = try binary("-", n, try mul()) }
             else { return n }
         }
     }
@@ -251,26 +274,26 @@ struct ExpressionParser {
     private mutating func mul() throws -> ExpressionNode {
         var n = try unary()
         while true {
-            if eat("*") { n = .binary("*", n, try unary()) }
-            else if eat("/") { n = .binary("/", n, try unary()) }
-            else if eat("%") { n = .binary("%", n, try unary()) }
+            if eat("*") { n = try binary("*", n, try unary()) }
+            else if eat("/") { n = try binary("/", n, try unary()) }
+            else if eat("%") { n = try binary("%", n, try unary()) }
             else { return n }
         }
     }
 
     private mutating func unary() throws -> ExpressionNode {
-        if eat("-") { return .negate(try unary()) }
-        if eat("+") { return try unary() }
+        if eat("-") { return .negate(try nested { try $0.unary() }) }
+        if eat("+") { return try nested { try $0.unary() } }
         if peekIs("!") && !peekIs("!=") {
             _ = eat("!")
-            return .not(try unary())
+            return .not(try nested { try $0.unary() })
         }
         return try power()
     }
 
     private mutating func power() throws -> ExpressionNode {
         let n = try primary()
-        return eat("^") ? .binary("^", n, try unary()) : n
+        return eat("^") ? try binary("^", n, try nested { try $0.unary() }) : n
     }
 
     private static func isDigit(_ c: Character) -> Bool { c >= "0" && c <= "9" }
@@ -283,7 +306,7 @@ struct ExpressionParser {
         let c = chars[i]
         if c == "(" {
             i += 1
-            let n = try ternary()
+            let n = try nested { try $0.ternary() }
             if !eat(")") { throw fail("expected ')'") }
             return n
         }
@@ -307,7 +330,7 @@ struct ExpressionParser {
     private mutating func call(_ name: String, _ start: Int) throws -> ExpressionNode {
         var args: [ExpressionNode] = []
         if !eat(")") {
-            repeat { args.append(try ternary()) } while eat(",")
+            repeat { args.append(try nested { try $0.ternary() }) } while eat(",")
             if !eat(")") { throw fail("expected ')'") }
         }
         guard let arity = Self.arity[name] else {

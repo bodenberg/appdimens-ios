@@ -16,8 +16,9 @@ public enum ResizeBound: Hashable, Sendable {
     case percent(Double, ResizeAxisQualifier)
 
     /// Android `resolveToPx(configuration, density, fontScale)` — px = dp × density.
+    /// A density that is not a positive number counts as 1, like in ``DimensConfiguration``.
     @inlinable public func resolveToPx(_ configuration: DimensConfiguration, density: Double, fontScale: Double) -> Double {
-        precondition(density > 0, "density must be positive, was \(density)")
+        let density = density.isFinite && density > 0 ? density : 1
         let fs = fontScale > 0 ? fontScale : 1
         switch self {
         case .fixedDp(let dp): return max(0, dp) * density
@@ -55,25 +56,40 @@ public enum AutoResizePercentBasis: String, Sendable, CaseIterable {
 }
 
 public enum DimensResize {
-    /// Generates the step ladder used by auto-resize (bounded to 4096 entries).
+    /// Most candidates a range may have (Android `MAX_RESIZE_STEPS`).
+    public static let maximumSteps = 4096
+
+    /// Ascending candidates `minimum, minimum + step, …` up to `maximum`, which is always the last
+    /// one unless the limit of ``maximumSteps`` is reached first (Android `buildResizeStepsPx`).
+    ///
+    /// Never traps: a reversed range is swapped, a step that is not a positive finite number gives
+    /// only the minimum, and a range without a finite minimum (or with a NaN) gives no candidates.
     @inlinable public static func steps(minimum: Double, maximum: Double, step: Double) -> [Double] {
-        precondition(step > 0 && minimum <= maximum)
-        var values: [Double] = []; values.reserveCapacity(min(Int((maximum - minimum) / step) + 2, 4096))
-        var x = minimum; while x <= maximum && values.count < 4096 { values.append(x); x += step }
-        if values.last != maximum && values.count < 4096 { values.append(maximum) }
+        guard !minimum.isNaN && !maximum.isNaN else { return [] }
+        let low = min(minimum, maximum), high = max(minimum, maximum)
+        guard low.isFinite else { return [] }
+        guard step > 0 && step.isFinite else { return [low] }
+        // A step that ends within 0.0001 × step of the maximum lands on it.
+        let whole = ((high - low) / step + 1e-4).rounded(.down)
+        let count = whole < Double(maximumSteps) ? Int(whole) + 1 : maximumSteps
+        var values: [Double] = []
+        values.reserveCapacity(count + 1)
+        // Multiplying instead of adding keeps rounding errors from piling up.
+        for i in 0..<count { values.append(min(low + Double(i) * step, high)) }
+        if count < maximumSteps && values[count - 1] < high {
+            if values[count - 1] < high - step * 1e-4 { values.append(high) } else { values[count - 1] = high }
+        }
         return values
     }
 
-    /// Binary search over an ascending sorted ladder for the largest fitting value.
+    /// Binary search over an ascending sorted ladder for the largest fitting value (0 when none fits).
     @inlinable public static func largestFitting(_ sorted: [Double], fits: (Double) -> Bool) -> Double {
         var l = 0, r = sorted.count - 1, answer: Double = 0
-        while l <= r && !sorted.isEmpty { let m = l + (r - l) / 2; if fits(sorted[m]) { answer = sorted[m]; l = m + 1 } else { r = m - 1 } }
+        while l <= r { let m = l + (r - l) / 2; if fits(sorted[m]) { answer = sorted[m]; l = m + 1 } else { r = m - 1 } }
         return answer
     }
 
-    /// Engine value of a bound in its own unit: dp for `.fixedDp`, sp for
-    /// `.fixedSp`, resolved axis dp for `.percent` (Android ladder semantics —
-    /// `resolveToPx` converts to pixels only at the end).
+    @available(*, deprecated, message: "Mixes dp and sp. Use ResizeBound.resolveToPoints(_:).")
     @inlinable public static func boundEngineValue(_ bound: ResizeBound, configuration: DimensConfiguration) -> Double {
         switch bound {
         case .fixedDp(let dp): return max(0, dp)
@@ -82,42 +98,30 @@ public enum DimensResize {
         }
     }
 
+    /// Bound of a text range in sp: a dp or percent bound is divided by the font scale, so the
+    /// text is drawn at that size.
+    @inlinable static func spValue(_ bound: ResizeBound, _ c: DimensConfiguration) -> Double {
+        if case .fixedSp(let sp) = bound { return max(0, sp) }
+        return bound.resolveToPoints(c) / c.fontScale
+    }
+
     /// Auto-resize text (Android `autoResizeTextSp`): finds the largest sp in
     /// `min…max` that satisfies `fits`. `fits` receives candidate sp values.
     @inlinable public static func autoResizeText(min minimum: ResizeBound, max maximum: ResizeBound,
         step: ResizeBound = .fixedSp(1), configuration: DimensConfiguration = AppDimens.configuration,
         maxLines: Int? = nil, fits: (Double) -> Bool) -> Double {
-        let ladder = steps(minimum: boundEngineValue(minimum, configuration: configuration),
-            maximum: boundEngineValue(maximum, configuration: configuration),
-            step: max(boundEngineValue(step, configuration: configuration), 0.01))
+        let ladder = steps(minimum: spValue(minimum, configuration), maximum: spValue(maximum, configuration),
+                           step: spValue(step, configuration))
         return largestFitting(ladder, fits: fits)
     }
 
-    /// Percent-bounded auto-resize (Android `autoResizeTextSpPercent`).
-    @inlinable public static func autoResizeTextPercent(minPercent: Double, maxPercent: Double,
-        stepSp: Double = 2, percentBasis: AutoResizePercentBasis = .height,
-        configuration: DimensConfiguration = AppDimens.configuration, maxLines: Int? = nil, fits: (Double) -> Bool) -> Double {
-        let basis: Double
-        switch percentBasis {
-        case .height: basis = configuration.screenHeight
-        case .width: basis = configuration.screenWidth
-        case .minSide: basis = configuration.smallestScreenWidth
-        }
-        let minSp = minPercent / 100 * basis, maxSp = maxPercent / 100 * basis
-        let ladder = steps(minimum: minSp, maximum: maxSp, step: stepSp)
-        return largestFitting(ladder, fits: { candidate in
-            fits(candidate) && candidate <= maxSp
-        })
-    }
-
-    /// Auto-resize square size (Android `autoResizeSquareSize`) — largest side
-    /// in dp satisfying `fits`.
+    /// Auto-resize square size (Android `autoResizeSquareSize`): largest side
+    /// in points satisfying `fits`.
     @inlinable public static func autoResizeSquareSize(min minimum: ResizeBound, max maximum: ResizeBound,
         step: ResizeBound = .fixedDp(1), configuration: DimensConfiguration = AppDimens.configuration,
         fits: (Double) -> Bool) -> Double {
-        let ladder = steps(minimum: boundEngineValue(minimum, configuration: configuration),
-            maximum: boundEngineValue(maximum, configuration: configuration),
-            step: max(boundEngineValue(step, configuration: configuration), 0.01))
+        let ladder = steps(minimum: minimum.resolveToPoints(configuration), maximum: maximum.resolveToPoints(configuration),
+                           step: step.resolveToPoints(configuration))
         return largestFitting(ladder, fits: fits)
     }
 
@@ -126,5 +130,61 @@ public enum DimensResize {
         step: ResizeBound = .fixedDp(1), configuration: DimensConfiguration = AppDimens.configuration,
         fits: (Double) -> Bool) -> Double {
         autoResizeSquareSize(min: min, max: max, step: step, configuration: configuration, fits: fits)
+    }
+
+    // ── Range as a percentage of the box ─────────────────────────────────────
+
+    /// `percent` (0–100) of the box edge chosen by `basis`, in points. A box side that is not a
+    /// positive finite number counts as 0.
+    @inlinable static func percentOfBox(_ percent: Double, _ width: Double, _ height: Double,
+                                        _ basis: AutoResizePercentBasis) -> Double {
+        let w = width.isFinite ? max(0, width) : 0, h = height.isFinite ? max(0, height) : 0
+        let edge: Double
+        switch basis {
+        case .height: edge = h
+        case .width: edge = w
+        case .minSide: edge = min(w, h)
+        }
+        return min(max(percent, 0), 100) / 100 * edge
+    }
+
+    /// Largest text size, in sp, whose range is a percentage of the **box** the text goes in
+    /// (Android `autoResizeTextSpPercent`).
+    ///
+    /// - Parameters:
+    ///   - boxWidth: Width available to the text in points, without padding.
+    ///   - boxHeight: Height available to the text in points, without padding.
+    ///   - minPercent: Smallest drawn size, 0–100 % of the edge chosen by `percentBasis`.
+    ///   - maxPercent: Largest drawn size, same unit.
+    ///   - stepSp: Distance between candidates in sp.
+    ///   - fits: Receives a candidate in sp; multiply it by the font scale to measure in points.
+    @inlinable public static func autoResizeTextPercent(boxWidth: Double, boxHeight: Double,
+        minPercent: Double, maxPercent: Double, stepSp: Double = 2, percentBasis: AutoResizePercentBasis = .height,
+        configuration: DimensConfiguration = AppDimens.configuration, fits: (Double) -> Bool) -> Double {
+        let ladder = steps(minimum: percentOfBox(minPercent, boxWidth, boxHeight, percentBasis) / configuration.fontScale,
+                           maximum: percentOfBox(maxPercent, boxWidth, boxHeight, percentBasis) / configuration.fontScale,
+                           step: stepSp)
+        return largestFitting(ladder, fits: fits)
+    }
+
+    /// Largest size, in points, whose range is a percentage of the **box** (Android
+    /// `autoResizeWidthSizePercent`, `autoResizeHeightSizePercent` and `autoResizeSquareSizePercent`,
+    /// chosen with `percentBasis`). `boxWidth` and `boxHeight` are in points, without padding.
+    @inlinable public static func autoResizeSizePercent(boxWidth: Double, boxHeight: Double,
+        minPercent: Double, maxPercent: Double, stepDp: Double = 2, percentBasis: AutoResizePercentBasis = .minSide,
+        fits: (Double) -> Bool) -> Double {
+        let ladder = steps(minimum: percentOfBox(minPercent, boxWidth, boxHeight, percentBasis),
+                           maximum: percentOfBox(maxPercent, boxWidth, boxHeight, percentBasis), step: stepDp)
+        return largestFitting(ladder, fits: fits)
+    }
+
+    /// Uses the whole window as the box, so it only suits text that fills the window.
+    @available(*, deprecated, message: "Measures the window, not the box. Pass boxWidth: and boxHeight:.")
+    @inlinable public static func autoResizeTextPercent(minPercent: Double, maxPercent: Double,
+        stepSp: Double = 2, percentBasis: AutoResizePercentBasis = .height,
+        configuration: DimensConfiguration = AppDimens.configuration, maxLines: Int? = nil, fits: (Double) -> Bool) -> Double {
+        autoResizeTextPercent(boxWidth: configuration.screenWidth, boxHeight: configuration.screenHeight,
+            minPercent: minPercent, maxPercent: maxPercent, stepSp: stepSp, percentBasis: percentBasis,
+            configuration: configuration, fits: fits)
     }
 }

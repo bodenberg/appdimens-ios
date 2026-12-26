@@ -3,7 +3,7 @@
 If you know AppDimens on Android, you already know this library: `16.sdp`, `16.ssp`, `16.hdp` work the same way.
 
 ## 1. Add the package in Xcode
-Open **File → Add Package Dependencies…**, enter `https://github.com/bodenberg/appdimens-ios`, choose **Up to Next Major** from `3.2.0`, and add **AppDimensDynamic** to the app target.
+Open **File → Add Package Dependencies…**, enter `https://github.com/bodenberg/appdimens-ios`, choose **Branch** `main` (no version is tagged yet), and add **AppDimensDynamic** to the app target.
 
 ## 2. Install the provider once
 ```swift

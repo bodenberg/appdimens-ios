@@ -64,6 +64,7 @@ public enum ScalingStrategyJSON {
     }
 
     public static func parse(_ data: Data, lookup: (String) -> ScalingConfig? = { _ in nil }) throws -> Document {
+        try checkSyntax(data)
         let root: JSONValue
         do {
             root = try JSONDecoder().decode(JSONValue.self, from: data)
@@ -109,28 +110,63 @@ public enum ScalingStrategyJSON {
             order.append(id)
         }
         var built: [String: ScalingConfig] = [:]
-        func build(_ id: String, _ stack: [String]) throws -> ScalingConfig {
-            if let done = built[id] { return done }
-            if stack.contains(id) {
-                throw ScalingStrategyError("Cyclic 'extends': \((stack + [id]).joined(separator: " → "))")
-            }
-            let obj = raw[id]!
+        for id in order where built[id] == nil {
+            // Walk up to the first finished or outside parent, then build from there down. A loop
+            // and not recursion, so a long chain cannot overflow the stack.
+            var chain = [id], seen: Set<String> = [id]
             var parent = ScalingConfig()
-            if let parentId = obj["extends"]?.stringValue {
-                if raw[parentId] != nil {
-                    parent = try build(parentId, stack + [id])
-                } else if let found = lookup(parentId) {
+            while let parentId = raw[chain[chain.count - 1]]?["extends"]?.stringValue {
+                if let done = built[parentId] {
+                    parent = done
+                    break
+                }
+                if raw[parentId] == nil {
+                    guard let found = lookup(parentId) else {
+                        throw ScalingStrategyError("'\(chain[chain.count - 1])' extends unknown strategy '\(parentId)'")
+                    }
                     parent = found
-                } else {
-                    throw ScalingStrategyError("'\(id)' extends unknown strategy '\(parentId)'")
+                    break
+                }
+                chain.append(parentId)
+                if !seen.insert(parentId).inserted {
+                    throw ScalingStrategyError("Cyclic 'extends': \(chain.joined(separator: " → "))")
                 }
             }
-            let cfg = try readConfig(obj, parent: parent, path: id)
-            built[id] = cfg
-            return cfg
+            for name in chain.reversed() {
+                parent = try readConfig(raw[name]!, parent: parent, path: name)
+                built[name] = parent
+            }
         }
-        for id in order { _ = try build(id, []) }
         return Document(ids: order, configs: built, defaultId: defaultId)
+    }
+
+    /// Deepest nesting accepted. The format itself needs about ten levels.
+    static let maxNesting = 32
+
+    /// Checks before decoding, because `JSONDecoder` accepts `[1,]` on some systems and decoding is
+    /// recursive: a hostile document could overflow the stack of a background thread.
+    static func checkSyntax(_ data: Data) throws {
+        var inString = false, escaped = false, comma = false, nesting = 0
+        for byte in data {
+            if inString {
+                if escaped { escaped = false }
+                else if byte == UInt8(ascii: "\\") { escaped = true }
+                else if byte == UInt8(ascii: "\"") { inString = false }
+                continue
+            }
+            switch byte {
+            case UInt8(ascii: " "), UInt8(ascii: "\t"), UInt8(ascii: "\n"), UInt8(ascii: "\r"): continue
+            case UInt8(ascii: "["), UInt8(ascii: "{"):
+                nesting += 1
+                if nesting > maxNesting { throw ScalingStrategyError("Invalid JSON: nested too deeply") }
+            case UInt8(ascii: "]"), UInt8(ascii: "}"):
+                nesting -= 1
+                if comma { throw ScalingStrategyError("Invalid JSON: trailing comma") }
+            case UInt8(ascii: "\""): inString = true
+            default: break
+            }
+            comma = byte == UInt8(ascii: ",")
+        }
     }
 
     static func num(_ v: JSONValue?, _ path: String) throws -> Double? {
@@ -297,7 +333,8 @@ public enum ScalingStrategyJSON {
         if o["valueClamp"] == JSONValue.null { cfg.minValue = nil; cfg.maxValue = nil }
         if o["formula"] == JSONValue.null { cfg.formula = nil }
         var rules = parent.rules
-        if let list = o["rules"]?.arrayValue {
+        if let value = o["rules"], value != .null {
+            guard let list = value.arrayValue else { throw ScalingStrategyError("\(path).rules must be an array") }
             for (i, r) in list.enumerated() {
                 guard let rule = r.objectValue else {
                     throw ScalingStrategyError("\(path).rules[\(i)] must be an object")

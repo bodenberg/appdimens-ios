@@ -44,10 +44,12 @@ public enum AppDimens {
     @inlinable @inline(__always) static func linearScaled(_ baseValue: Double, dimension dim: Double,
         metrics m: DimenMetrics, applyAspectRatio: Bool, sensitivityK: Double?) -> Double {
         if !applyAspectRatio { return baseValue * dim * DimensConstants.invBaseRatio }
-        let adj = (sensitivityK ?? DimensConstants.sensitivityDefault) * m.logNormalizedAspectRatio
-        let out = baseValue * (1 + (dim - DimensConstants.baseWidthDp) * (DimensConstants.adjustmentScale + adj))
-        assert(out.isFinite, "sensitivityK produces a non-finite dimension")
-        return out
+        // An invalid sensitivity uses the default one, like the other strategies, instead of leaking NaN into layout.
+        var k = sensitivityK ?? DimensConstants.sensitivityDefault
+        assert(k.isFinite, "sensitivityK must be finite")
+        if !k.isFinite { k = DimensConstants.sensitivityDefault }
+        return baseValue * (1 + (dim - DimensConstants.baseWidthDp) *
+            (DimensConstants.adjustmentScale + k * m.logNormalizedAspectRatio))
     }
 
     /// SSP path: scaled geometry times the font scale when `fontScale` is true

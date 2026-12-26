@@ -15,7 +15,8 @@ Reference: [appdimens-dynamic](https://github.com/bodenberg/appdimens-dynamic) 3
 | Facilitators | `Rotate/Mode/Qualifier/Screen` + `Px` + `Plain` | same, same argument order | identical semantics |
 | Builders | `DimenScaled`, `ScaledSp`, `Dimen<Strategy>` | `DimenBuilder` (+ aliases) | priorities 1–4, threshold ordering |
 | Percent space | `spaceW/H/Sw`, `space(ref)` + variants | same | identical |
-| Resize | `ResizeBound`, auto-resize ladders | same | identical ladder semantics |
+| Resize | `ResizeBound`, auto-resize ladders, range in percent of the box | same (pass `boxWidth:` and `boxHeight:`) | identical ladder semantics |
+| Smallest width | `smallestScreenWidthDp` of the device | shorter side of the window (or `smallestScreenWidth:`) | differs in split screen by default |
 | Units | `DimenPhysicalUnits` | same names | uses points-per-inch (Apple has no physical DPI API) |
 | Provider | `AppDimensProvider` | `AppDimensProvider` / `.appDimens()` | + automatic SwiftUI invalidation |
 | Multi-window | `Activity.isInMultiWindowMode` | window vs screen (or explicit flag) | equivalent |
@@ -23,4 +24,4 @@ Reference: [appdimens-dynamic](https://github.com/bodenberg/appdimens-dynamic) 3
 | Results | `Float` | `Double` | agree to Float rounding (tested, 2e-6 relative) |
 | Metal | — | `AppDimensMetal` | Apple-only addition |
 
-`AndroidFloatParityTests` recomputes every factor with the Kotlin `Float` code path for twelve windows (240×320 … 1920×1080) and compares.
+`AndroidFloatParityTests` recomputes every factor with the Kotlin `Float` code path for twelve windows (240×320 … 1920×1080) and compares. The [conformance cases](../Conformance/README.md) shared by every AppDimens library run in CI.

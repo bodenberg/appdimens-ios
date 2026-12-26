@@ -4,11 +4,13 @@ on:
   push:
     paths:
       - '**.md'
+      - 'LLMS.txt'
       - 'skills/**'
       - '.github/workflows/documentation.yml'
   pull_request:
     paths:
       - '**.md'
+      - 'LLMS.txt'
       - 'skills/**'
       - '.github/workflows/documentation.yml'
   workflow_dispatch:
