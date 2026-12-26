@@ -1,11 +1,11 @@
 # Conformance
 
 Runs the cases shared by every AppDimens library against this one. The cases, their rules and the runner live in the
-[hub](https://github.com/bodenberg/appdimens/pull/36), in `conformance/`; here there is only the adapter.
+[hub](https://github.com/bodenberg/appdimens/tree/main/conformance), in `conformance/`; here there is only the adapter.
 
 ```bash
 git clone https://github.com/bodenberg/appdimens hub
-git -C hub fetch origin 2ca3b56ac5c9e7698c823bb6b721b63e77cf6dd0 && git -C hub checkout FETCH_HEAD   # the commit CI uses
+git -C hub fetch origin 8939c4127c8d557fbb13186ad537576a9407e872 && git -C hub checkout FETCH_HEAD   # the commit CI uses
 swift build -c release --package-path Conformance
 python3 hub/conformance/run.py -- Conformance/.build/release/AppDimensConformance
 ```

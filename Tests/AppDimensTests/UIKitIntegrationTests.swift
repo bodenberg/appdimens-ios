@@ -69,6 +69,21 @@ final class UIKitIntegrationTests: XCTestCase {
         XCTAssertTrue(split.isMultiWindow, "unmatched window falls back to the active screen")
     }
 
+    func testRotatedFullScreenWindowIsNotMultiWindow() {
+        // The screen was read in portrait; the geometry already is in landscape.
+        let portrait = CGSize(width: 834, height: 1210)
+        let inputs = _AppDimensProviderInputs(
+            displayScale: 2, fontScale: 1, uiMode: .normal, screen: portrait,
+            candidates: [.init(window: portrait, screen: portrait)], publish: false)
+        let rotated = inputs.configuration(size: CGSize(width: 1210, height: 834), insets: EdgeInsets())
+        XCTAssertFalse(rotated.isMultiWindow)
+        XCTAssertEqual(rotated.maximumWindowWidth, 1210)
+        XCTAssertEqual(rotated.maximumWindowHeight, 834)
+        XCTAssertEqual(Double(16.sdpi(rotated)), Double(16.sdp(rotated)), accuracy: 1e-9)
+        // Split View after the same rotation still is multi-window.
+        XCTAssertTrue(inputs.configuration(size: CGSize(width: 600, height: 834), insets: EdgeInsets()).isMultiWindow)
+    }
+
     func testSwiftUIProviderPublishesWindowAndReRendersOnRotation() throws {
         let probe = Probe()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))

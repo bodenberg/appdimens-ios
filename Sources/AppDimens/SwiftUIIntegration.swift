@@ -75,15 +75,25 @@ struct _AppDimensProviderInputs: Sendable {
     let candidates: [_AppDimensScreenCandidate]
     let publish: Bool
 
+    private static func fits(_ width: Double, _ height: Double, in screen: CGSize) -> Bool {
+        width < Double(screen.width) + 1 && height < Double(screen.height) + 1
+    }
+
     func configuration(size: CGSize, insets: EdgeInsets) -> DimensConfiguration {
         // Full window: safe-area insets (status bar, home indicator, keyboard) are added
         // back so the keyboard or bars never rescale the UI — Android window semantics.
         let width = max(1, Double(size.width + insets.leading + insets.trailing))
         let height = max(1, Double(size.height + insets.top + insets.bottom))
         // Bind the maximum bounds to the screen hosting *this* window (not the first active scene).
-        let hosting = candidates.first {
+        var hosting = candidates.first {
             abs(Double($0.window.width) - width) < 1 && abs(Double($0.window.height) - height) < 1
         }?.screen ?? screen
+        // After a rotation only the geometry is new and the screen is still the one read before it.
+        // A window cannot be larger than its screen, so turn the screen when that makes it fit.
+        if let old = hosting, !Self.fits(width, height, in: old) {
+            let turned = CGSize(width: old.height, height: old.width)
+            if Self.fits(width, height, in: turned) { hosting = turned }
+        }
         let configuration = DimensConfiguration(
             screenWidth: width, screenHeight: height, displayScale: displayScale, fontScale: fontScale,
             uiMode: uiMode, maximumWindowWidth: hosting.map { Double($0.width) },

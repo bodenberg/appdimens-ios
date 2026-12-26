@@ -2,6 +2,7 @@ name: Documentation validation
 
 on:
   push:
+    branches: [main]
     paths:
       - '**.md'
       - 'LLMS.txt'
@@ -20,7 +21,7 @@ permissions:
 
 concurrency:
   group: docs-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   documentation:
@@ -28,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Validate documentation and skill
         shell: bash
         run: python3 .github/scripts/validate_repository.py

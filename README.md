@@ -10,7 +10,7 @@
 <p align="center"><strong>Responsive points and text for Swift, SwiftUI, UIKit, AppKit and Metal — the Apple port of <a href="https://github.com/bodenberg/appdimens-dynamic">AppDimens Dynamic for Android</a>, with the same names, the same formulas and the same usage.</strong></p>
 
 <p align="center">
-<a href="#installation">Install</a> · <a href="#quick-start--swiftui">SwiftUI</a> · <a href="#uikit--appkit">UIKit / AppKit</a> · <a href="#metal">Metal</a> · <a href="#strategies">Strategies</a> · <a href="Documentation/README.md">Documentation</a> · <a href="GUIDE-FOR-BEGINNERS.md">Beginner guide</a>
+<a href="#installation">Install</a> · <a href="#quick-start--swiftui">SwiftUI</a> · <a href="#uikit--appkit">UIKit / AppKit</a> · <a href="#metal">Metal</a> · <a href="#strategies">Strategies</a> · <a href="Documentation/README.md">Documentation</a> · <a href="GUIDE-FOR-BEGINNERS.md">Beginner guide</a> · <a href="Examples/AppDimensExample/README.md">Example app</a>
 </p>
 
 Write `16.sdp` and the value scales with the current **window** — exactly like `16.sdp` in Jetpack Compose:
@@ -68,6 +68,8 @@ Xcode: **File › Add Package Dependencies…** → `https://github.com/bodenber
 Requirements: Swift 5.9+ (Xcode 15+), iOS 13, macOS 10.15, tvOS 13, watchOS 7, visionOS 1. Linux is supported for the platform-independent API.
 
 ## Quick start — SwiftUI
+
+Prefer to see it running? The [example app](Examples/AppDimensExample/README.md) for iPhone, iPad and Mac shows every feature next to its code.
 
 Install the provider once per window (Android `AppDimensProvider`):
 
@@ -302,7 +304,7 @@ No caches to invalidate and no allocation on any resolution path. On the default
 * `ssp`/`hsp`/`wsp` multiply by the Dynamic Type scale (body size ÷ 17 pt); `sem`/`hem`/`wem` ignore it. SwiftUI `.system(size:)` fonts are fixed-size, so the scale is applied exactly once.
 * `*i` variants return the unscaled value when the window is constrained (iPad Split View / Slide Over / Stage Manager, resized Mac window).
 * Invalid inputs (zero, negative, NaN) fall back to the 300 × 533 reference instead of crashing.
-* The 15,347 [conformance cases](https://github.com/bodenberg/appdimens/pull/36) shared by every AppDimens library run in CI on macOS and Linux ([how to run them](Conformance/README.md)).
+* The 15,347 [conformance cases](https://github.com/bodenberg/appdimens/tree/main/conformance) shared by every AppDimens library run in CI on macOS and Linux ([how to run them](Conformance/README.md)).
 
 ## Documentation
 

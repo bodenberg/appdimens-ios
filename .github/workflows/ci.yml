@@ -2,16 +2,17 @@ name: Swift Package CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run per change: a branch with a pull request used to run everything twice, and macOS runners are scarce.
 concurrency:
   group: swift-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   workflow-lint:
@@ -19,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: raven-actions/actionlint@v2
 
   swiftpm:
@@ -27,7 +28,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Select stable Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -61,7 +62,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Select stable Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -79,7 +80,7 @@ jobs:
           grep -q "\*\* TEST SUCCEEDED \*\*" ios-tests.log
       - name: Upload simulator test log
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: ios-simulator-tests
           path: ios-tests.log
@@ -96,7 +97,7 @@ jobs:
         swift: ['5.10', '6.1']
     container: swift:${{ matrix.swift }}-jammy
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Unit tests
         run: swift test --skip PerformanceTests
       - name: Release build
@@ -115,12 +116,12 @@ jobs:
             container: swift:6.1-jammy
     container: ${{ matrix.container }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # The cases every AppDimens library must pass. Pinned, so that a new case arrives with a reviewed update.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: bodenberg/appdimens
-          ref: 2ca3b56ac5c9e7698c823bb6b721b63e77cf6dd0
+          ref: 8939c4127c8d557fbb13186ad537576a9407e872
           path: hub
       - name: Install Python
         if: matrix.container
@@ -135,61 +136,58 @@ jobs:
       - name: Run every case
         run: python3 hub/conformance/run.py --show 20 -- Conformance/.build/release/AppDimensConformance
 
+  # One Mac builds the five SDKs in turn. A job for each asked for five macOS runners at once, and GitHub cancelled those
+  # that waited too long. One failure does not hide the others.
   apple-sdk:
-    name: ${{ matrix.name }} SDK build
+    name: iOS, tvOS, visionOS, watchOS and macOS SDK builds
     runs-on: macos-15
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: iOS
-            destination: generic/platform=iOS
-          - name: tvOS
-            destination: generic/platform=tvOS
-          - name: visionOS
-            destination: generic/platform=visionOS
-          - name: watchOS
-            destination: generic/platform=watchOS
-          - name: macOS
-            destination: platform=macOS
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Select stable Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: 16.4
       - name: List generated package schemes
         run: xcodebuild -list
-      - name: Build aggregate module
+      - name: Build aggregate module for every SDK
         shell: bash
         run: |
-          set -o pipefail
-          log='xcodebuild-${{ matrix.name }}.log'
-          set +e
-          xcodebuild \
-            -scheme AppDimensDynamic \
-            -destination '${{ matrix.destination }}' \
-            -configuration Release \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            build 2>&1 | tee "$log"
-          status=${PIPESTATUS[0]}
-          set -e
-          if (( status != 0 )); then
-            {
-              echo '### ${{ matrix.name }} SDK diagnostics'
-              echo '```text'
-              rg -n -i 'error:|fatal error:|BUILD FAILED|unsupported|deployment target' "$log" || tail -n 120 "$log"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+          failed=()
+          for platform in iOS tvOS visionOS watchOS macOS; do
+            destination="generic/platform=$platform"
+            [[ "$platform" == macOS ]] && destination='platform=macOS'
+            log="xcodebuild-$platform.log"
+            status=0
+            echo "::group::$platform"
+            xcodebuild \
+              -scheme AppDimensDynamic \
+              -destination "$destination" \
+              -configuration Release \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              build 2>&1 | tee "$log" || status=${PIPESTATUS[0]}
+            echo '::endgroup::'
+            if (( status != 0 )); then
+              failed+=("$platform")
+              echo "::error::$platform SDK build failed"
+              {
+                echo "### $platform SDK diagnostics"
+                echo '```text'
+                grep -n -i -E 'error:|fatal error:|BUILD FAILED|unsupported|deployment target' "$log" || tail -n 120 "$log"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if (( ${#failed[@]} > 0 )); then
+            echo "Failed: ${failed[*]}"
+            exit 1
           fi
-          exit "$status"
-      - name: Upload SDK build log
+      - name: Upload SDK build logs
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
-          name: xcodebuild-${{ matrix.name }}
-          path: xcodebuild-${{ matrix.name }}.log
+          name: xcodebuild
+          path: xcodebuild-*.log
           if-no-files-found: error
           retention-days: 7

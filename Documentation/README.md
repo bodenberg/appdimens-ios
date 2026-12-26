@@ -9,6 +9,7 @@ This is the complete documentation set for the direct Swift port. The public bas
 | I want to… | Start here |
 |---|---|
 | Install with Xcode | [Installation and first screen](../GUIDE-FOR-BEGINNERS.md) |
+| See every feature running | [Example app](../Examples/AppDimensExample/README.md) |
 | Use SwiftUI without passing sizes | [Apple integration](APPLE-INTEGRATION.md#swiftui) |
 | Use UIKit with automatic scene discovery | [Apple integration](APPLE-INTEGRATION.md#uikit) |
 | Select a scaling curve | [Strategy catalog](STRATEGIES.md) |
