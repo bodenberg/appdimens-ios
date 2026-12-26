@@ -60,5 +60,9 @@ print(brand.explain())   // shows the factor and which rules applied
 
 Guide: [custom strategies](Documentation/strategies/custom.md) · step by step: [quick start](Documentation/strategies/custom/quick-start.md).
 
-## 6. Test representative windows
+## 6. See it running
+
+Open `Examples/AppDimensExample/AppDimensExample.xcodeproj` in Xcode 16 or later and press Run. The [example app](Examples/AppDimensExample/README.md) shows every feature next to its code.
+
+## 7. Test representative windows
 Validate portrait, landscape, iPad Split View, Stage Manager, large Dynamic Type, and the 300-point baseline. In previews, pin a window with `.appDimensConfiguration(DimensConfiguration(screenWidth: 390, screenHeight: 844, displayScale: 3))`. See the [documentation hub](Documentation/README.md).

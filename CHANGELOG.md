@@ -19,6 +19,7 @@
 - `DimensConfiguration(…, smallestScreenWidth:)` for a window whose device has a different shorter side (Android `smallestScreenWidthDp` in split screen). Without it, the shorter side of the window is used, as before.
 - The 15,347 conformance cases shared by every AppDimens library run on macOS and Linux in CI (`Conformance/`).
 - `LLMS.txt`.
+- Example app for iPhone, iPad and Mac (`Examples/AppDimensExample`), tested on simulators in CI. It replaces the two loose files in `Examples`.
 - **`AppDimensCustom`: custom scaling strategies**, a port of Android `appdimens-dynamic-custom`.
   - **Config format:** the same JSON as every AppDimens platform (`custom-strategy.schema.json`). It covers reference frame, axis, curves (linear, power, logarithmic, interpolated, constant, breakpoints, free-form text expression, closure), a per-value text formula, factor/value bounds, aspect ratio, font-scale policy, and rules per device class / screen range / orientation / multi-window.
   - **Composition:** `extend` from built-ins and presets.

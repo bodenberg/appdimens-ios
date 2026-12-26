@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "strategies": [
+    {
+      "id": "spacing",
+      "reference": { "width": 360, "height": 640 },
+      "curve": { "type": "power", "exponent": 0.8 },
+      "clamp": { "min": 0.85, "max": 1.6 },
+      "rules": [
+        {
+          "name": "large",
+          "when": { "device": ["tablet", "desktop"] },
+          "set": { "curve": { "type": "logarithmic", "k": 0.4 } }
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "extends": "spacing",
+      "fontScale": { "max": 1.3 },
+      "valueClamp": { "min": 12, "max": 40 }
+    },
+    {
+      "id": "columns",
+      "axis": "width",
+      "curve": {
+        "type": "breakpoints",
+        "points": [
+          { "at": 360, "factor": 1 },
+          { "at": 600, "factor": 1.25 },
+          { "at": 840, "factor": 1.5 }
+        ]
+      }
+    },
+    {
+      "id": "smooth",
+      "curve": { "type": "expression", "expression": "lerp(0.9, 1.4, smoothstep(320, 1200, axis))" }
+    },
+    {
+      "id": "hud",
+      "formula": "base * pow(sw / 360, 0.8)"
+    }
+  ]
+}

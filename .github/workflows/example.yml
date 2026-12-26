@@ -1,0 +1,77 @@
+name: Example app
+
+on:
+  push:
+    branches: [main]
+    paths: ['Examples/**', 'Sources/**', 'Package.swift', '.github/workflows/example.yml']
+  pull_request:
+    paths: ['Examples/**', 'Sources/**', 'Package.swift', '.github/workflows/example.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: example-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  example:
+    name: Build and test on iPhone, iPad and Mac
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      PROJECT: Examples/AppDimensExample/AppDimensExample.xcodeproj
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: 16.4
+      # First, because it is the quickest way to find a compile error.
+      - name: Build for macOS
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild build -project "$PROJECT" -scheme AppDimensExample -destination 'platform=macOS' \
+            -derivedDataPath build/mac CODE_SIGNING_ALLOWED=NO 2>&1 | tee mac.log | grep -E "error:|warning: .*Examples|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" mac.log
+      - name: Open the Mac app and check that it stays open
+        shell: bash
+        run: |
+          app=build/mac/Build/Products/Debug/AppDimensExample.app/Contents/MacOS/AppDimensExample
+          for page in window strategies resize customJSON metal platformViews; do
+            "$app" -demoPage "$page" > "mac-$page.log" 2>&1 &
+            pid=$!
+            sleep 6
+            kill -0 "$pid" || { cat "mac-$page.log"; exit 1; }
+            kill "$pid"
+            wait "$pid" 2>/dev/null || true
+          done
+      - name: UI tests on an iPhone and an iPad
+        shell: bash
+        run: |
+          set -o pipefail
+          pick() { xcrun simctl list devices available -j | python3 -c "import sys,json;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith(sys.argv[1])))" "$1"; }
+          xcodebuild test -project "$PROJECT" -scheme AppDimensExample \
+            -destination "id=$(pick iPhone)" -destination "id=$(pick iPad)" \
+            -disable-concurrent-destination-testing -derivedDataPath build/ios -resultBundlePath example.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ios.log | grep -E "Test [Cc]ase|error:|\*\* TEST" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" ios.log
+      - name: Extract the screenshots
+        if: always()
+        shell: bash
+        run: |
+          if [ -d example.xcresult ]; then
+            xcrun xcresulttool export attachments --path example.xcresult --output-path screenshots
+          fi
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: example-app
+          path: |
+            screenshots
+            *.log
+          if-no-files-found: ignore
+          retention-days: 14
