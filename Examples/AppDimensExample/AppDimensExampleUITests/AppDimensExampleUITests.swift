@@ -183,6 +183,7 @@ final class AppDimensExampleUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         let width = Double(window.width), height = Double(window.height)
         XCTAssertEqual(points("value.screenWidth"), width, accuracy: 0.05, file: file, line: line)
+        XCTAssertEqual(text("value.isMultiWindow"), "no", "the app fills the screen", file: file, line: line)
         XCTAssertEqual(points("value.screenHeight"), height, accuracy: 0.05, file: file, line: line)
         XCTAssertEqual(points("value.sdp"), 48 * min(width, height) / 300, accuracy: 0.05, file: file, line: line)
         XCTAssertEqual(points("value.hdp"), 48 * height / 300, accuracy: 0.05, file: file, line: line)

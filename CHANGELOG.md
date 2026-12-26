@@ -7,6 +7,7 @@
 - **Percentage of the box.** `autoResizeTextPercent` measured the window instead of the box around the text. The new form takes `boxWidth:` and `boxHeight:`; the old one is deprecated and still uses the window.
 - **Resize with Dynamic Type.** `autoResizeText` treated a dp or percent bound as sp, so the text was drawn larger than the bound when the font scale was not 1. In the same way, `autoResizeSquareSize` and `autoResizeSize` now apply the font scale to an sp bound.
 - **Formulas and JSON from outside the app.** Extremely nested formulas, JSON or long `extends` chains overflowed the stack. Nesting is limited to 64 levels in a formula and 32 in a document, a formula to 300 operators, and `extends` chains can have any length.
+- **Rotation in SwiftUI.** After a rotation, `.appDimens()` compared the new window with the screen from before it, so a full-screen window counted as split view and the `i` variants (`16.sdpi`) stopped scaling.
 - `explain()` stopped the app when a number did not fit in an `Int`.
 - A strategies document with a trailing comma, or with `rules` that is not an array, is now rejected, as on the other platforms.
 - A `sensitivityK` that is not finite falls back to the default in `scaled` and `percent` too.

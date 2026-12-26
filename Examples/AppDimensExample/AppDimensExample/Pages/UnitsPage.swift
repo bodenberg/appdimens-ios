@@ -10,7 +10,7 @@ struct UnitsPage: View {
     var body: some View {
         DemoScroll {
             DemoCard("Ruler", note: "Apple does not publish the density of the panel, so the library starts from an estimate per device. Put a real ruler on the screen and adjust it.") {
-                Ruler(centimetres: 5, pointsPerInch: pointsPerInch)
+                Ruler(centimetres: 4, pointsPerInch: pointsPerInch)
                 ValueSlider(title: "Points per inch", value: $pointsPerInch, range: 80...240, step: 1)
             }
             DemoCard("To points") {

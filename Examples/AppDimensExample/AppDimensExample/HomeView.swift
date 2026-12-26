@@ -18,7 +18,7 @@ struct HomeView: View {
                 Text("Every screen shows the code next to the result. Rotate the device, resize the window or change the text size and the values follow.")
                     .font(.system(size: CGFloat(14.assp(dimens))))
                     .foregroundColor(.secondary)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(150.asdp(dimens))), spacing: gap)], spacing: gap) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(120.asdp(dimens))), spacing: gap)], spacing: gap) {
                     ForEach(DemoPage.allCases) { page in
                         NavigationLink(value: page) { HomeTile(page: page) }
                             .buttonStyle(.plain)

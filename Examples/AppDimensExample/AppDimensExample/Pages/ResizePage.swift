@@ -18,7 +18,7 @@ struct ResizePage: View {
                 textBox(textSize)
                 ValueRow("Largest size that fits", "\(textSize.shortText) sp", id: "resizeText")
             }
-            DemoCard("Text as a percentage of the box", note: "autoResizeTextPercent(boxWidth:boxHeight:minPercent: 10, maxPercent: 50) { fits }") {
+            DemoCard("Text as a percentage of the box", note: "autoResizeTextPercent(…, minPercent: 10, maxPercent: 50) { fits }") {
                 textBox(percentTextSize)
                 ValueRow("Largest size that fits", "\(percentTextSize.shortText) sp", id: "resizeTextPercent")
             }

@@ -18,6 +18,7 @@ struct DemoScroll<Content: View>: View {
             .padding(CGFloat(16.asdp(dimens)))
             .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 }
 

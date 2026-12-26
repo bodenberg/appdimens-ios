@@ -32,7 +32,7 @@ struct StrategyInfo: Identifiable {
     static let all: [StrategyInfo] = [
         .init(strategy: .scaled, prefix: "", summary: "Proportional to the window. The default choice.") { $0.sdp($1) },
         .init(strategy: .auto, prefix: "a", summary: "Proportional up to 480 pt, then grows slowly.") { $0.asdp($1) },
-        .init(strategy: .percent, prefix: "p", summary: "A share of the design width.") { $0.psdp($1) },
+        .init(strategy: .percent, prefix: "p", summary: "The same line as scaled: a share of the design width.") { $0.psdp($1) },
         .init(strategy: .power, prefix: "pw", summary: "Softer growth: ratio to the power of 0.75.") { $0.pwsdp($1) },
         .init(strategy: .fluid, prefix: "f", summary: "From ×0.8 to ×1.2 between 320 and 768 pt.") { $0.fsdp($1) },
         .init(strategy: .interpolated, prefix: "i", summary: "Half fixed, half proportional.") { $0.isdp($1) },
