@@ -43,8 +43,9 @@ final class MetalGPUTests: XCTestCase {
         encoder.setComputePipelineState(pipeline)
         encoder.setBuffer(uniforms, offset: 0, index: 0)
         encoder.setBuffer(out, offset: 0, index: 1)
-        encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+        // One whole group: `dispatchThreads` needs a GPU family that a simulator may not have.
+        encoder.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1),
+                                     threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
         encoder.endEncoding()
         commands.commit()
         commands.waitUntilCompleted()
