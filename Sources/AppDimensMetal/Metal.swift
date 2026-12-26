@@ -24,7 +24,7 @@ import Foundation
 
     @inlinable public init(_ c: DimensConfiguration) {
         let m = c.metrics
-        viewport = .init(Float(c.screenWidth), Float(c.screenHeight), Float(m.minDimensionDp), Float(m.maxDimensionDp))
+        viewport = .init(Float(c.screenWidth), Float(c.screenHeight), Float(m.smallestScreenWidthDp), Float(m.maxDimensionDp))
         scaled = .init(Float(m.scale), Float(m.screenWidthFactor), Float(m.screenHeightFactor),
                        Float(m.defaultScaledAspectRatioMultiplier))
         satellitesA = .init(Float(m.powerScale), Float(m.fluidScale), Float(m.autoScale), Float(m.interpolatedScale))

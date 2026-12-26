@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 errors: list[str] = []
-markdown = [ROOT / "README.md", ROOT / "GUIDE-FOR-BEGINNERS.md"]
+markdown = [ROOT / "README.md", ROOT / "GUIDE-FOR-BEGINNERS.md", ROOT / "LLMS.txt", ROOT / "Conformance/README.md"]
 markdown += list((ROOT / "Documentation").rglob("*.md"))
 markdown += list((ROOT / "skills").rglob("*.md"))
 

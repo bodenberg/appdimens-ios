@@ -48,4 +48,4 @@ flowchart TD
 
 Automatic SwiftUI invalidation of `16.sdp` uses Swift Observation (iOS 17, macOS 14, tvOS 17, watchOS 10, visionOS 1). Earlier versions use the environment value or `@ScaledDimension` — see [Apple integration](APPLE-INTEGRATION.md).
 
-More: [Metal](METAL.md) · [Android parity](PRINCIPAL-PARITY.md) · [Modules](MODULES.md)
+More: [Metal](METAL.md) · [Android parity](PRINCIPAL-PARITY.md) · [Modules](MODULES.md) · [Releasing](RELEASING.md)

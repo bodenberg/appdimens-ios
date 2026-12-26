@@ -102,6 +102,39 @@ jobs:
       - name: Release build
         run: swift build -c release
 
+  conformance:
+    name: Shared vectors (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+          - os: ubuntu-latest
+            container: swift:6.1-jammy
+    container: ${{ matrix.container }}
+    steps:
+      - uses: actions/checkout@v5
+      # The cases every AppDimens library must pass. Pinned, so that a new case arrives with a reviewed update.
+      - uses: actions/checkout@v5
+        with:
+          repository: bodenberg/appdimens
+          ref: 2ca3b56ac5c9e7698c823bb6b721b63e77cf6dd0
+          path: hub
+      - name: Install Python
+        if: matrix.container
+        run: apt-get update && apt-get install -y --no-install-recommends python3
+      - name: Table of names is up to date
+        run: |
+          cp Conformance/Sources/AppDimensConformance/Names.swift /tmp/names.swift
+          python3 Conformance/generate_names.py hub/conformance
+          cmp Conformance/Sources/AppDimensConformance/Names.swift /tmp/names.swift
+      - name: Build the adapter
+        run: swift build -c release --package-path Conformance
+      - name: Run every case
+        run: python3 hub/conformance/run.py --show 20 -- Conformance/.build/release/AppDimensConformance
+
   apple-sdk:
     name: ${{ matrix.name }} SDK build
     runs-on: macos-15

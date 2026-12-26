@@ -47,7 +47,7 @@ Xcode: **File › Add Package Dependencies…** → `https://github.com/bodenber
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/bodenberg/appdimens-ios", from: "3.2.0")
+.package(url: "https://github.com/bodenberg/appdimens-ios", branch: "main")   // no version is tagged yet
 
 .target(name: "App", dependencies: [
     .product(name: "AppDimensDynamic", package: "appdimens-ios"),  // core + strategies + auto + resize + units + metal
@@ -302,12 +302,13 @@ No caches to invalidate and no allocation on any resolution path. On the default
 * `ssp`/`hsp`/`wsp` multiply by the Dynamic Type scale (body size ÷ 17 pt); `sem`/`hem`/`wem` ignore it. SwiftUI `.system(size:)` fonts are fixed-size, so the scale is applied exactly once.
 * `*i` variants return the unscaled value when the window is constrained (iPad Split View / Slide Over / Stage Manager, resized Mac window).
 * Invalid inputs (zero, negative, NaN) fall back to the 300 × 533 reference instead of crashing.
+* The 15,347 [conformance cases](https://github.com/bodenberg/appdimens/pull/36) shared by every AppDimens library run in CI on macOS and Linux ([how to run them](Conformance/README.md)).
 
 ## Documentation
 
 * [Beginner guide](GUIDE-FOR-BEGINNERS.md)
 * [Documentation hub](Documentation/README.md) — [API](Documentation/API.md) · [Apple integration](Documentation/APPLE-INTEGRATION.md) · [Metal](Documentation/METAL.md) · [Strategies](Documentation/STRATEGIES.md) · [Mathematics](Documentation/MATHEMATICS-AND-CALCULUS.md) · [Performance](Documentation/PERFORMANCE.md) · [Migration](Documentation/MIGRATION.md) · [Android parity](Documentation/PRINCIPAL-PARITY.md) · [Troubleshooting](Documentation/TROUBLESHOOTING.md)
-* [Changelog](CHANGELOG.md)
+* [Changelog](CHANGELOG.md) · [Releasing](Documentation/RELEASING.md) · [LLMS.txt](LLMS.txt)
 
 <!-- appdimens-family:begin (maintained in bodenberg/appdimens tools/family_block.py) -->
 ## 🌍 AppDimens family

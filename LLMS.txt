@@ -1,0 +1,39 @@
+# appdimens-ios
+
+> AppDimens for Apple platforms: responsive sizes and text for Swift, SwiftUI, UIKit, AppKit and Metal, with the same token names and math as the Android library appdimens-dynamic 3.2.0. `16.sdp` scales with the window (reference 300 × 533 points). iOS 13, macOS 10.15, tvOS 13, watchOS 7, visionOS 1, Linux for the platform-independent API. Swift 5.9+. Zero dependencies. Apache-2.0.
+
+Install (Swift Package Manager; no version is tagged yet): `.package(url: "https://github.com/bodenberg/appdimens-ios", branch: "main")`, product `AppDimensDynamic`. The strategy catalogs with a prefix (`AppDimensPower`, `AppDimensPercent`…) and `AppDimensCustom` are separate products.
+
+- [README](README.md): install, SwiftUI, UIKit, AppKit, Metal, variants, strategies
+- [Beginner guide](GUIDE-FOR-BEGINNERS.md): first screen
+- [API](Documentation/API.md): every public function
+- [Apple integration](Documentation/APPLE-INTEGRATION.md): provider, automatic updates, multi-window, Dynamic Type
+- [Strategies](Documentation/STRATEGIES.md): which curve to choose · [Mathematics](Documentation/MATHEMATICS-AND-CALCULUS.md)
+- [Resize](Documentation/strategies/resize.md): largest text or size that fits, range in percent of the box
+- [Custom strategies](Documentation/strategies/custom/README.md): your own formula in Swift, text or JSON shared with every platform
+- [Metal](Documentation/METAL.md) · [Performance](Documentation/PERFORMANCE.md) · [Troubleshooting](Documentation/TROUBLESHOOTING.md)
+- [Migration](Documentation/MIGRATION.md) · [Android parity](Documentation/PRINCIPAL-PARITY.md) · [Changelog](CHANGELOG.md)
+- [Agent skill](skills/appdimens-ios/SKILL.md): decision flow for applying the library
+- [Conformance](Conformance/README.md): the 15,347 cases shared by the family
+
+## Use
+
+- SwiftUI: `ContentView().appDimens()` once at the root of each window, then `.padding(16.sdp)` and `.font(.system(size: 16.ssp))`.
+- UIKit and AppKit: `AppDimens.startAutomaticUpdates()` once, then `16.sdp`; `16.sdp(in: view)` reads the window of that view.
+- Tests, background work and apps with several windows: `16.sdp(configuration)` returns `Double` points; `16.sdp` returns `CGFloat`.
+- SwiftUI before iOS 17: use `@Environment(\.appDimensConfiguration)` or `@ScaledDimension(16)`, so the view updates when the window changes.
+
+## Names
+
+`<strategy><axis>dp<orientation><flags>`: strategy none `a p pw f i log dg pr ft fl d`; axis `s` smallest side, `h` height, `w` width; `sp` (with Dynamic Type) or `em` (without) for text; orientation `Ph Lh Pw Lw`; flags `a` aspect ratio, `i` ignore multi-window, `ia` both; final `Px` for pixels. Examples: `16.sdpa`, `50.hdpLw`, `16.pwsspi`, `16.sdpPx`.
+
+## Rules
+
+- `sdp`, `hdp` and `wdp` describe the window, never the view. For a container, use its own size (`DimensResize.autoResizeTextPercent(boxWidth:boxHeight:…)`).
+- Do not multiply `ssp` by the font scale again: it is already included.
+- Literal percentages of the window: `25.spaceW`, `50.spaceH`; of a length: `10.space(200)`. `16.psdp` is not a percentage: it is the linear curve.
+- Do not edit `Catalog.swift` or `CoreCatalog.swift`: run `python3 scripts/generate_catalogs.py`.
+
+Formulas: `sdp = v·sw/300`; auto `v·(d≤480 ? d/300 : 1.6 + 0.4·ln(1+(d−480)/300))`; `a` flag in scaled and percent `v·(1+(d−300)(1/300 + k·ln(AR/1.78)))`, in the others `×(1 + k·ln(AR/1.78))`, k = 0.08/30.
+
+Family (same tokens and math): appdimens-dynamic (Android), appdimens-sdps/ssps (XML), appdimens-kmp, appdimens-ios, appdimens-flutter, appdimens-react-native, appdimens-web, appdimens-net-binding (.NET), appdimens-qt, appdimens-gtk, appdimens-lvgl, appdimens-roku, appdimens-py, appdimens-games — https://github.com/bodenberg/appdimens · agent skills: https://github.com/bodenberg/appdimens-skills
