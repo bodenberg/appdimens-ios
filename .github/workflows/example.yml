@@ -23,7 +23,7 @@ jobs:
     env:
       PROJECT: Examples/AppDimensExample/AppDimensExample.xcodeproj
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Select stable Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -67,7 +67,7 @@ jobs:
           fi
       - name: Upload screenshots and logs
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: example-app
           path: |
