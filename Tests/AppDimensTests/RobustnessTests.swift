@@ -166,6 +166,13 @@ final class HostileInputTests: XCTestCase {
         }
     }
 
+    func testNestedNotesInADocumentAreAccepted() {
+        onSmallStack {
+            let notes = String(repeating: "[", count: 60) + String(repeating: "]", count: 60)
+            XCTAssertNoThrow(try ScalingStrategyJSON.parse(#"{"id":"s","notes":\#(notes),"formula":"scaled"}"#))
+        }
+    }
+
     func testLongExtendsChainDoesNotOverflow() {
         onSmallStack {
             let n = 3000

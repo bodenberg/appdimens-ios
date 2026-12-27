@@ -141,7 +141,7 @@ public enum ScalingStrategyJSON {
     }
 
     /// Deepest nesting accepted. The format itself needs about ten levels.
-    static let maxNesting = 32
+    static let maxNesting = 64
 
     /// Checks before decoding, because `JSONDecoder` accepts `[1,]` on some systems and decoding is
     /// recursive: a hostile document could overflow the stack of a background thread.
