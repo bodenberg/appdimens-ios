@@ -2,7 +2,7 @@
 
 [Documentation hub](README.md) · [Migration](MIGRATION.md) · [Mathematics](MATHEMATICS-AND-CALCULUS.md)
 
-Reference: [appdimens-dynamic](https://github.com/bodenberg/appdimens-dynamic) 3.2.0.
+Reference: [appdimens-dynamic](https://github.com/bodenberg/appdimens-dynamic) 3.3.0.
 
 | Area | Android | Apple | Status |
 |---|---|---|---|

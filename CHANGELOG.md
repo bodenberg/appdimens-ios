@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.3.0 — proposed, not tagged yet
+## 3.3.0 — not published yet
 
 ### Fixed
 - **Resize no longer stops the app.** `DimensResize.steps`, and every `autoResize…` built on it, trapped on a reversed range, a step of zero or less, a step too small for the range, and an infinite bound. The rules are now those of every AppDimens library: a reversed range is swapped, an invalid step gives only the minimum, and there are at most 4,096 candidates. A step such as 0.1 no longer adds a duplicate next to the maximum.

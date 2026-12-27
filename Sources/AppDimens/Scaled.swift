@@ -14,7 +14,7 @@ public enum DimensStrategy: String, Sendable, CaseIterable {
 /// one multiply, no transcendental math, no allocation.
 public enum AppDimens {
     /// Library version (matches the Android release it is at parity with).
-    public static let version = "3.2.0"
+    public static let version = "3.3.0"
 
     // ─────────────────────────────────────────────────────────────────────────
     // SCALED (SDP / SSP)

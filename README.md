@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/bodenberg/appdimens-ios/actions/workflows/ci.yml"><img alt="Swift Package CI" src="https://img.shields.io/github/actions/workflow/status/bodenberg/appdimens-ios/ci.yml?branch=main&amp;style=for-the-badge&amp;logo=swift"></a>
-  <img alt="Version 3.2.0" src="https://img.shields.io/badge/version-3.2.0-6f42c1?style=for-the-badge">
+  <img alt="Version 3.3.0" src="https://img.shields.io/badge/version-3.3.0-6f42c1?style=for-the-badge">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-6f42c1?style=for-the-badge"></a>
   <img alt="Apple platforms" src="https://img.shields.io/badge/Apple-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-111?style=for-the-badge&amp;logo=apple">
 </p>
@@ -47,7 +47,7 @@ Xcode: **File › Add Package Dependencies…** → `https://github.com/bodenber
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/bodenberg/appdimens-ios", branch: "main")   // no version is tagged yet
+.package(url: "https://github.com/bodenberg/appdimens-ios", from: "3.3.0")
 
 .target(name: "App", dependencies: [
     .product(name: "AppDimensDynamic", package: "appdimens-ios"),  // core + strategies + auto + resize + units + metal
