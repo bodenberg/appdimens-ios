@@ -304,7 +304,7 @@ No caches to invalidate and no allocation on any resolution path. On the default
 * `ssp`/`hsp`/`wsp` multiply by the Dynamic Type scale (body size ÷ 17 pt); `sem`/`hem`/`wem` ignore it. SwiftUI `.system(size:)` fonts are fixed-size, so the scale is applied exactly once.
 * `*i` variants return the unscaled value when the window is constrained (iPad Split View / Slide Over / Stage Manager, resized Mac window).
 * Invalid inputs (zero, negative, NaN) fall back to the 300 × 533 reference instead of crashing.
-* The 15,347 [conformance cases](https://github.com/bodenberg/appdimens/tree/main/conformance) shared by every AppDimens library run in CI on macOS and Linux ([how to run them](Conformance/README.md)).
+* The 15,360 [conformance cases](https://github.com/bodenberg/appdimens/tree/main/conformance) shared by every AppDimens library run in CI on macOS and Linux ([how to run them](Conformance/README.md)).
 
 ## Documentation
 
