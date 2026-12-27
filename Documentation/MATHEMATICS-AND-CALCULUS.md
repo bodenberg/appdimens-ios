@@ -20,7 +20,8 @@ This is the formal reference for the equations implemented by AppDimens. All scr
 | `φ` | `fontScale`, representing the user's text-size preference |
 
 The reference canvas is `300 × 533`. Consequently its diagonal is
-`sqrt(300² + 533²) ≈ 611.628` and its half-perimeter measure is `300 + 533 = 833`.
+`sqrt(300² + 533²) ≈ 611.6282` and its half-perimeter measure is `300 + 533 = 833`.
+The code divides by the literal `611.6305`, the constant every AppDimens library ships, so that all platforms give the same number (the difference is about 4 parts in a million).
 Every geometric input is clamped to a positive value by `DimensConfiguration`, so division and logarithms have a valid domain.
 
 ## 2. Selecting the effective dimension
@@ -41,7 +42,7 @@ c.dimension(.height)     // 844
 | scaled | `v × d/300` | linear |
 | density | `v × σ` | window-independent; follows the display scale |
 | auto | `v × d/300` for `d ≤ 480`; `v × [480/300 + 0.4 ln(1+(d−480)/300)]` beyond | linear on phones, damped on tablets |
-| diagonal | `v × hypot(w,h)/hypot(300,533)` | Euclidean geometry |
+| diagonal | `v × hypot(w,h)/611.6305` | Euclidean geometry |
 | perimeter | `v × (w+h)/833` | arithmetic combination of axes |
 | fit | `v × min(sm/300,lg/533)` (sm/lg = smaller/larger window side) | contain; limiting axis wins |
 | fill | `v × max(sm/300,lg/533)` | cover; expanding axis wins |
@@ -66,7 +67,14 @@ For a `390 × 844` window and the default smallest-width qualifier, `r = 390/300
 
 ## 4. Aspect-ratio correction
 
-The optional scaled branch computes `aspect = max(w,h)/min(w,h)`, normalizes it against `1.78`, and adjusts the slope using sensitivity `k`. It is deliberately opt-in: changing aspect ratio must not silently change established design tokens. Use it only after testing tall phones, iPad split view, landscape, and resizable macOS windows.
+The optional scaled branch computes `aspect = max(w,h)/min(w,h)`, normalizes it against `1.78`, and takes its natural logarithm, `L = ln(aspect/1.78)`. The default sensitivity is `k = 0.08/30 ≈ 0.0026667`, and `sensitivityK` replaces it.
+
+| Strategy | With the correction |
+|---|---|
+| scaled, percent | `v × [1 + (d − 300) × (1/300 + k·L)]` |
+| all the others | `v × factor × (1 + k·L)` |
+
+At the reference width (`d = 300`) scaled and percent do not change, and a 1.78 window changes nothing in any strategy because `L = 0`. The correction is deliberately opt-in: changing aspect ratio must not silently change established design tokens. Use it only after testing tall phones, iPad split view, landscape, and resizable macOS windows.
 
 ## 5. Continuity, monotonicity, and derivatives
 
@@ -80,7 +88,7 @@ Fluid is continuous at both clamps. Inside the interval its derivative is `v(b�
 
 Apple layout uses points. A pixel result is `points × displayScale`; it should normally be used only for raster buffers or pixel-aligned drawing. Text with Dynamic Type uses `geometry × fontScale`. Do not use density scaling for ordinary spacing, because SwiftUI and UIKit already rasterize points correctly.
 
-Physical conversion uses `72 pt = 1 in`, `2.54 cm = 1 in`, and `25.4 mm = 1 in`. Device `displayScale` is not physical PPI. Supply calibrated `pixelsPerInch` when a physical measurement must become pixels.
+Physical conversion uses `2.54 cm = 1 in` and `25.4 mm = 1 in`, and multiplies inches by `pointsPerInch`. The default is `devicePointsPerInch`, an estimate per device family (163 on iPhone, 132 on iPad, 110 on Mac, 160 elsewhere); pass `pointsPerInch: 72` for typographic points. Device `displayScale` is not physical PPI. Supply calibrated `pixelsPerInch` when a physical measurement must become pixels.
 
 ### Custom strategies
 
