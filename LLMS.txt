@@ -15,7 +15,7 @@ Install (Swift Package Manager): `.package(url: "https://github.com/bodenberg/ap
 - [Migration](Documentation/MIGRATION.md) · [Android parity](Documentation/PRINCIPAL-PARITY.md) · [Changelog](CHANGELOG.md)
 - [Agent skill](skills/appdimens-ios/SKILL.md): decision flow for applying the library
 - [Example app](Examples/AppDimensExample/README.md): one screen per feature, for iPhone, iPad and Mac
-- [Conformance](Conformance/README.md): the 15,360 cases shared by the family
+- [Conformance](Conformance/README.md): the 15,976 cases shared by the family
 
 ## Use
 
