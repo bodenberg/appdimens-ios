@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.3.0 — proposed, not tagged yet
+## 3.3.0 — not published yet
 
 ### Fixed
 - **Resize no longer stops the app.** `DimensResize.steps`, and every `autoResize…` built on it, trapped on a reversed range, a step of zero or less, a step too small for the range, and an infinite bound. The rules are now those of every AppDimens library: a reversed range is swapped, an invalid step gives only the minimum, and there are at most 4,096 candidates. A step such as 0.1 no longer adds a duplicate next to the maximum.
@@ -18,7 +18,7 @@
 ### Added
 - `DimensResize.autoResizeSizePercent(boxWidth:boxHeight:minPercent:maxPercent:…)` for sizes in points.
 - `DimensConfiguration(…, smallestScreenWidth:)` for a window whose device has a different shorter side (Android `smallestScreenWidthDp` in split screen). Without it, the shorter side of the window is used, as before.
-- The 15,360 conformance cases shared by every AppDimens library run on macOS and Linux in CI (`Conformance/`).
+- The 15,976 conformance cases shared by every AppDimens library run on macOS and Linux in CI (`Conformance/`).
 - `LLMS.txt`.
 - Example app for iPhone, iPad and Mac (`Examples/AppDimensExample`), tested on simulators in CI. It replaces the two loose files in `Examples`.
 - **`AppDimensCustom`: custom scaling strategies**, a port of Android `appdimens-dynamic-custom`.

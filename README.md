@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/bodenberg/appdimens-ios/actions/workflows/ci.yml"><img alt="Swift Package CI" src="https://img.shields.io/github/actions/workflow/status/bodenberg/appdimens-ios/ci.yml?branch=main&amp;style=for-the-badge&amp;logo=swift"></a>
-  <img alt="Version 3.2.0" src="https://img.shields.io/badge/version-3.2.0-6f42c1?style=for-the-badge">
+  <img alt="Version 3.3.0" src="https://img.shields.io/badge/version-3.3.0-6f42c1?style=for-the-badge">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-6f42c1?style=for-the-badge"></a>
   <img alt="Apple platforms" src="https://img.shields.io/badge/Apple-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS-111?style=for-the-badge&amp;logo=apple">
 </p>
@@ -47,7 +47,7 @@ Xcode: **File › Add Package Dependencies…** → `https://github.com/bodenber
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/bodenberg/appdimens-ios", branch: "main")   // no version is tagged yet
+.package(url: "https://github.com/bodenberg/appdimens-ios", from: "3.3.0")
 
 .target(name: "App", dependencies: [
     .product(name: "AppDimensDynamic", package: "appdimens-ios"),  // core + strategies + auto + resize + units + metal
@@ -304,7 +304,7 @@ No caches to invalidate and no allocation on any resolution path. On the default
 * `ssp`/`hsp`/`wsp` multiply by the Dynamic Type scale (body size ÷ 17 pt); `sem`/`hem`/`wem` ignore it. SwiftUI `.system(size:)` fonts are fixed-size, so the scale is applied exactly once.
 * `*i` variants return the unscaled value when the window is constrained (iPad Split View / Slide Over / Stage Manager, resized Mac window).
 * Invalid inputs (zero, negative, NaN) fall back to the 300 × 533 reference instead of crashing.
-* The 15,360 [conformance cases](https://github.com/bodenberg/appdimens/tree/main/conformance) shared by every AppDimens library run in CI on macOS and Linux ([how to run them](Conformance/README.md)).
+* The 15,976 [conformance cases](https://github.com/bodenberg/appdimens/tree/main/conformance) shared by every AppDimens library run in CI on macOS and Linux ([how to run them](Conformance/README.md)).
 
 ## Documentation
 
